@@ -17,7 +17,7 @@ set -a
 source .env
 set +a
 docker compose up -d --wait db wordpress
-wp() { docker compose run --rm -T cli "$@"; }
+wp() { docker compose run --rm -T cli wp "$@"; }
 for attempt in {1..30}; do
   if docker compose exec -T wordpress test -f /var/www/html/wp-config.php; then break; fi
   sleep 2
