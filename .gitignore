@@ -1,0 +1,8 @@
+.DS_Store
+dist/
+.env
+.dev-credentials
+.dev-*.log
+node_modules/
+vendor/
+

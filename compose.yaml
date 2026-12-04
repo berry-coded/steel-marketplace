@@ -1,0 +1,55 @@
+name: steel-marketplace-dev
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${STEEL_DB_PASSWORD:?Run bash scripts/dev-up.sh first}
+      MARIADB_ROOT_PASSWORD: ${STEEL_DB_ROOT_PASSWORD:?Run bash scripts/dev-up.sh first}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  wordpress:
+    image: wordpress:php8.3-apache
+    ports:
+      - '127.0.0.1:8080:80'
+    environment: &wordpress_environment
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${STEEL_DB_PASSWORD}
+      WORDPRESS_DB_NAME: wordpress
+      STEEL_SITE_URL: ${STEEL_SITE_URL:-http://localhost:8080}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', getenv('STEEL_SITE_URL'));
+        define('WP_SITEURL', getenv('STEEL_SITE_URL'));
+        define('WP_ENVIRONMENT_TYPE', 'development');
+        define('WP_MEMORY_LIMIT', '256M');
+        define('DISALLOW_FILE_EDIT', true);
+        if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && $$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+          $$_SERVER['HTTPS'] = 'on';
+        }
+    volumes: &wordpress_volumes
+      - wordpress:/var/www/html
+      - ./steel-marketplace:/var/www/html/wp-content/plugins/steel-marketplace:ro
+      - ./dev/no-mail.php:/var/www/html/wp-content/mu-plugins/steel-dev-no-mail.php:ro
+      - ./tests:/tests:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  cli:
+    image: wordpress:cli-php8.3
+    user: '33:33'
+    profiles: [tools]
+    environment: *wordpress_environment
+    volumes: *wordpress_volumes
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  database:
+  wordpress:
