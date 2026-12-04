@@ -37,7 +37,8 @@ services:
       - wordpress:/var/www/html
       - ./steel-marketplace:/var/www/html/wp-content/plugins/steel-marketplace:ro
       - ./dev/no-mail.php:/var/www/html/wp-content/mu-plugins/steel-dev-no-mail.php:ro
-      - ./tests:/tests:ro
+      - ./tests:/workspace/tests:ro
+      - ./steel-marketplace:/workspace/steel-marketplace:ro
     depends_on:
       db:
         condition: service_healthy
